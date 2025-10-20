@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="{{ user.language if user else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Expensor - Personal Finance Tracker{% endblock %}</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <style>
+        /* Custom dark theme */
+        :root {
+            --bg-primary: #111827;
+            --bg-secondary: #1f2937;
+            --bg-tertiary: #374151;
+            --text-primary: #f9fafb;
+            --text-secondary: #d1d5db;
+            --text-muted: #9ca3af;
+            --accent-primary: #10b981;
+            --accent-secondary: #3b82f6;
+            --accent-danger: #ef4444;
+            --accent-warning: #f59e0b;
+        }
+        
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        
+        .card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--bg-tertiary);
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #059669;
+        }
+        
+        .btn-secondary {
+            background-color: var(--accent-secondary);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #2563eb;
+        }
+        
+        .text-success {
+            color: var(--accent-primary);
+        }
+        
+        .text-danger {
+            color: var(--accent-danger);
+        }
+        
+        .text-warning {
+            color: var(--accent-warning);
+        }
+        
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Progress bars */
+        .progress-bar {
+            height: 8px;
+            background-color: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-success {
+            background-color: var(--accent-primary);
+        }
+        
+        .progress-danger {
+            background-color: var(--accent-danger);
+        }
+        
+        /* Responsive grid */
+        .grid-responsive {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        
+        /* Mobile navigation */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--bg-tertiary);
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem;
+            text-decoration: none;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+        
+        .nav-item.active {
+            color: var(--text-primary);
+        }
+        
+        .nav-item:hover {
+            color: var(--text-primary);
+        }
+        
+        /* Form styling */
+        .form-input {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            width: 100%;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        
+        /* Table styling */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th,
+        .table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+        
+        .table th {
+            background-color: var(--bg-tertiary);
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        
+        /* Alert styling */
+        .alert {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .alert-success {
+            background-color: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--accent-primary);
+            color: var(--accent-primary);
+        }
+        
+        .alert-error {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--accent-danger);
+            color: var(--accent-danger);
+        }
+        
+        .alert-warning {
+            background-color: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--accent-warning);
+            color: var(--accent-warning);
+        }
+        
+        .alert-info {
+            background-color: rgba(59, 130, 246, 0.1);
+            border: 1px solid var(--accent-secondary);
+            color: var(--accent-secondary);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-900 text-gray-100">
+    <!-- Header -->
+    <header class="bg-gray-800 border-b border-gray-700 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold text-white">Expensor</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- Language Toggle (always visible) -->
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-400">{{ t('language') }}:</span>
+                        {% set current_lang = (user.language if user else 'en') %}
+                        <a href="{{ url_for('change_language', language='en') }}" 
+                           class="px-2 py-1 text-xs rounded {{ 'bg-gray-700 text-white' if current_lang == 'en' else 'text-gray-400 hover:text-white' }}">
+                            EN
+                        </a>
+                        <a href="{{ url_for('change_language', language='es') }}" 
+                           class="px-2 py-1 text-xs rounded {{ 'bg-gray-700 text-white' if current_lang == 'es' else 'text-gray-400 hover:text-white' }}">
+                            ES
+                        </a>
+                    </div>
+
+                    {% if user %}
+                    <!-- User Menu -->
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-300">{{ user.username }}</span>
+                        <a href="{{ url_for('logout') }}" class="text-sm text-gray-400 hover:text-white">
+                            {{ t('logout') }}
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'error' if category == 'error' else category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Mobile Navigation -->
+    {% if user %}
+        <nav class="mobile-nav md:hidden">
+            <div class="grid grid-cols-4 gap-1">
+                <a href="{{ url_for('dashboard') }}" 
+                   class="nav-item {{ 'active' if request.endpoint == 'dashboard' else '' }}">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-xs mt-1">{{ t('dashboard') }}</span>
+                </a>
+                <a href="{{ url_for('portfolio') }}" 
+                   class="nav-item {{ 'active' if request.endpoint == 'portfolio' else '' }}">
+                    <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                    <span class="text-xs mt-1">{{ t('portfolio') }}</span>
+                </a>
+                <a href="{{ url_for('budget') }}" 
+                   class="nav-item {{ 'active' if request.endpoint == 'budget' else '' }}">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                    <span class="text-xs mt-1">{{ t('budget') }}</span>
+                </a>
+                <a href="{{ url_for('shared') }}" 
+                   class="nav-item {{ 'active' if request.endpoint == 'shared' else '' }}">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span class="text-xs mt-1">{{ t('shared_finances') }}</span>
+                </a>
+            </div>
+        </nav>
+    {% endif %}
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Global utility functions
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+        
+        function showLoading(element) {
+            element.innerHTML = '<div class="loading"></div>';
+        }
+        
+        function hideLoading(element, originalText) {
+            element.innerHTML = originalText;
+        }
+        
+        // Auto-hide flash messages
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                alert.style.opacity = '0';
+                alert.style.transition = 'opacity 0.5s';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 5000);
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

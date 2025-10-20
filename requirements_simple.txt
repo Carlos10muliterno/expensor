@@ -1,0 +1,20 @@
+# Expensor Personal Finance Tracker - Simplified Dependencies (No SQLAlchemy)
+# 
+# Core Flask framework
+Flask==3.0.0
+
+# Security and authentication
+Werkzeug==3.0.1
+
+# Additional utilities
+click==8.1.7
+itsdangerous==2.1.2
+Jinja2==3.1.3
+MarkupSafe==2.1.4
+
+# Development and testing (optional)
+pytest==7.4.2
+python-dotenv==1.0.0
+
+# Production server (optional)
+gunicorn==21.2.0

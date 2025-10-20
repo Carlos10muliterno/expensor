@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Shared Finances - Expensor{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Create Group Form -->
+    <div class="card rounded-lg p-6">
+        <h2 class="text-xl font-semibold text-white mb-6">{{ t('shared_finances') }}</h2>
+        
+        <form id="createGroupForm" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label for="groupName" class="block text-sm font-medium text-gray-300 mb-2">
+                        {{ t('group_name') }}
+                    </label>
+                    <input type="text" id="groupName" name="name" required
+                           class="form-input" placeholder="{{ t('group_name') }}">
+                </div>
+                
+                <div>
+                    <label for="members" class="block text-sm font-medium text-gray-300 mb-2">
+                        {{ t('members') }}
+                    </label>
+                    <input type="text" id="members" name="members"
+                           class="form-input" placeholder="{{ t('add_member_hint') }}"
+                           title="{{ t('add_member_hint') }}">
+                </div>
+                
+                <div class="flex items-end">
+                    <button type="submit" 
+                            class="btn-primary w-full py-2 rounded-lg flex items-center justify-center space-x-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>{{ t('create_group') }}</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Active Groups -->
+    <div class="card rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-white mb-4">{{ t('active_groups') }}</h3>
+        
+        {% if groups %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for group in groups %}
+                <div class="bg-gray-800 rounded-lg p-4 border border-gray-700">
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-semibold text-white">{{ group.name }}</h4>
+                        <span class="text-xs text-gray-400">
+                            {{ group.member_list | length }} members
+                        </span>
+                    </div>
+                    
+                    <div class="text-sm text-gray-400 mb-3">
+                        <strong>Members:</strong><br>
+                        {% for member_id in group.member_list %}
+                            <span class="inline-block bg-gray-700 px-2 py-1 rounded text-xs mr-1 mb-1">
+                                {{ member_id }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="text-sm text-gray-400 mb-4">
+                        <strong>Expenses:</strong> {{ group.expenses | length }}
+                    </div>
+                    
+                    <a href="{{ url_for('shared_group_detail', group_id=group.id) }}" 
+                       class="btn-secondary w-full py-2 rounded-lg flex items-center justify-center space-x-2">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span>{{ t('manage') }}</span>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8">
+                <i data-lucide="users" class="w-12 h-12 text-gray-500 mx-auto mb-4"></i>
+                <p class="text-gray-400">No shared groups yet. Create one to get started!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const createGroupForm = document.getElementById('createGroupForm');
+        
+        createGroupForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('groupName').value.trim(),
+                members: document.getElementById('members').value.trim()
+            };
+            
+            if (!formData.name) {
+                showNotification('Group name is required', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/shared/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Group created successfully!', 'success');
+                    createGroupForm.reset();
+                    location.reload(); // Refresh to show new group
+                } else {
+                    showNotification('Error creating group: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showNotification('Error creating group: ' + error.message, 'error');
+            }
+        });
+    });
+    
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type} fixed top-4 right-4 z-50 max-w-sm`;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 5000);
+    }
+</script>
+{% endblock %}

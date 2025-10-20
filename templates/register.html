@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Expensor{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+        <div>
+            <h2 class="mt-6 text-center text-3xl font-extrabold text-white">
+                {{ t('register') }}
+            </h2>
+            <p class="mt-2 text-center text-sm text-gray-400">
+                Create your account to start tracking your finances
+            </p>
+        </div>
+        
+        <form class="mt-8 space-y-6" method="POST">
+            <div class="rounded-md shadow-sm space-y-4">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-300">
+                        {{ t('username') }}
+                    </label>
+                    <input id="username" name="username" type="text" required 
+                           class="form-input mt-1" 
+                           placeholder="{{ t('username') }}">
+                </div>
+                
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-300">
+                        {{ t('email') }}
+                    </label>
+                    <input id="email" name="email" type="email" required 
+                           class="form-input mt-1" 
+                           placeholder="{{ t('email') }}">
+                </div>
+                
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-300">
+                        {{ t('password') }}
+                    </label>
+                    <input id="password" name="password" type="password" required 
+                           class="form-input mt-1" 
+                           placeholder="{{ t('password') }}">
+                </div>
+                
+                <div>
+                    <label for="confirm_password" class="block text-sm font-medium text-gray-300">
+                        Confirm {{ t('password') }}
+                    </label>
+                    <input id="confirm_password" name="confirm_password" type="password" required 
+                           class="form-input mt-1" 
+                           placeholder="Confirm {{ t('password') }}">
+                </div>
+            </div>
+
+            <div>
+                <button type="submit" 
+                        class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition duration-150 ease-in-out">
+                    {{ t('register') }}
+                </button>
+            </div>
+            
+            <div class="text-center">
+                <p class="text-sm text-gray-400">
+                    Already have an account? 
+                    <a href="{{ url_for('login') }}" class="font-medium text-emerald-400 hover:text-emerald-300">
+                        {{ t('login') }}
+                    </a>
+                </p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

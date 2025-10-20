@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Expensor{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- User ID Display -->
+    <div class="card rounded-lg p-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-medium text-gray-400">{{ t('user_id') }}</h3>
+                <p class="text-lg font-mono text-gray-200 break-all">{{ user.id }}</p>
+            </div>
+            <i data-lucide="user" class="w-6 h-6 text-gray-500"></i>
+        </div>
+    </div>
+
+    <!-- Financial Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Net Worth Card -->
+        <div class="card rounded-lg p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-400">{{ t('net_worth') }}</h3>
+                    <p class="text-3xl font-bold text-white mt-2">
+                        {{ summary.net_worth | currency }}
+                    </p>
+                    <p class="text-xs text-gray-400 mt-1">
+                        {{ t('total_assets') }}: {{ summary.total_assets | currency }}<br>
+                        {{ t('total_liabilities') }}: {{ summary.total_liabilities | currency }}
+                    </p>
+                </div>
+                <i data-lucide="trending-up" class="w-8 h-8 text-emerald-500"></i>
+            </div>
+        </div>
+
+        <!-- Cash Flow Card -->
+        <div class="card rounded-lg p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-400">{{ t('cash_flow') }}</h3>
+                    <p class="text-3xl font-bold mt-2 {{ 'text-emerald-400' if summary.net_cash_flow >= 0 else 'text-red-400' }}">
+                        {{ summary.net_cash_flow | currency }}
+                    </p>
+                    <p class="text-xs text-gray-400 mt-1">
+                        {{ t('total_spent') }}: {{ summary.total_spent | currency }}
+                    </p>
+                </div>
+                <i data-lucide="wallet" class="w-8 h-8 text-blue-500"></i>
+            </div>
+        </div>
+
+        <!-- You Owe Card -->
+        <div class="card rounded-lg p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-400">{{ t('you_owe') }}</h3>
+                    <p class="text-3xl font-bold text-red-400 mt-2">
+                        {{ summary.you_owe | currency }}
+                    </p>
+                </div>
+                <i data-lucide="arrow-down" class="w-8 h-8 text-red-500"></i>
+            </div>
+        </div>
+
+        <!-- Owed to You Card -->
+        <div class="card rounded-lg p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-400">{{ t('owed_to_you') }}</h3>
+                    <p class="text-3xl font-bold text-emerald-400 mt-2">
+                        {{ summary.owed_to_you | currency }}
+                    </p>
+                </div>
+                <i data-lucide="arrow-up" class="w-8 h-8 text-emerald-500"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="card rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-white mb-4">{{ t('quick_links') }}</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <a href="{{ url_for('portfolio') }}" 
+               class="flex items-center p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                <i data-lucide="pie-chart" class="w-6 h-6 text-emerald-500 mr-3"></i>
+                <div>
+                    <h4 class="font-medium text-white">{{ t('go_portfolio') }}</h4>
+                    <p class="text-sm text-gray-400">Manage assets & liabilities</p>
+                </div>
+            </a>
+            
+            <a href="{{ url_for('budget') }}" 
+               class="flex items-center p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                <i data-lucide="wallet" class="w-6 h-6 text-blue-500 mr-3"></i>
+                <div>
+                    <h4 class="font-medium text-white">{{ t('go_budget') }}</h4>
+                    <p class="text-sm text-gray-400">Track expenses & budget</p>
+                </div>
+            </a>
+            
+            <a href="{{ url_for('shared') }}" 
+               class="flex items-center p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                <i data-lucide="users" class="w-6 h-6 text-purple-500 mr-3"></i>
+                <div>
+                    <h4 class="font-medium text-white">{{ t('go_shared') }}</h4>
+                    <p class="text-sm text-gray-400">Manage shared expenses</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Budget Overview -->
+    <div class="card rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-white mb-4">{{ t('monthly_budget') }}</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="text-center">
+                <p class="text-2xl font-bold text-blue-400">{{ summary.total_budgeted | currency }}</p>
+                <p class="text-sm text-gray-400">{{ t('total_budgeted') }}</p>
+            </div>
+            <div class="text-center">
+                <p class="text-2xl font-bold text-red-400">{{ summary.total_spent | currency }}</p>
+                <p class="text-sm text-gray-400">{{ t('total_spent') }}</p>
+            </div>
+            <div class="text-center">
+                <p class="text-2xl font-bold {{ 'text-emerald-400' if (summary.total_budgeted - summary.total_spent) >= 0 else 'text-red-400' }}">
+                    {{ (summary.total_budgeted - summary.total_spent) | currency }}
+                </p>
+                <p class="text-sm text-gray-400">{{ t('budget_remaining') }}</p>
+            </div>
+        </div>
+        
+        <!-- Budget Progress Bar -->
+        {% if summary.total_budgeted > 0 %}
+            <div class="mt-4">
+                <div class="progress-bar">
+                    {% set pct = (summary.total_spent / summary.total_budgeted * 100) %}
+                    {% set clamped = 100 if pct > 100 else (0 if pct < 0 else pct) %}
+                    <div class="progress-fill {{ 'progress-danger' if summary.total_spent > summary.total_budgeted else 'progress-success' }}" 
+                         style="width: {{ clamped }}%"></div>
+                </div>
+                <p class="text-xs text-gray-400 mt-1">
+                    {{ clamped | round(1) }}% of budget used
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize dashboard-specific functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add any dashboard-specific JavaScript here
+        console.log('Dashboard loaded');
+    });
+</script>
+{% endblock %}

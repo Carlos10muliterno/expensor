@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block title %}Portfolio - Expensor{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Portfolio Form -->
+    <div class="card rounded-lg p-6">
+        <h2 class="text-xl font-semibold text-white mb-6">{{ t('portfolio') }}</h2>
+        
+        <form id="portfolioForm" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Assets Section -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-medium text-emerald-400">{{ t('assets') }}</h3>
+                    
+                    <div>
+                        <label for="savings" class="block text-sm font-medium text-gray-300 mb-2">
+                            {{ t('savings') }}
+                        </label>
+                        <input type="number" id="savings" name="savings" 
+                               value="{{ portfolio.savings or 0 }}" step="0.01" min="0"
+                               class="form-input" placeholder="0.00">
+                    </div>
+                    
+                    <!-- Equities List and Add Form -->
+                    <div class="mt-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-medium text-gray-300">
+                                {{ t('equities') }} ({{ (portfolio.assets.equities_list | length) or 0 }})
+                            </label>
+                            <span class="text-sm text-gray-400">Total: {{ portfolio.assets.equities_total | currency }}</span>
+                        </div>
+                        <div class="space-y-3">
+                            <!-- Add Equity Form -->
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                                <input id="eqName" placeholder="Name (e.g., Tesla)" class="form-input" />
+                                <input id="eqSymbol" placeholder="Symbol (e.g., TSLA)" class="form-input" />
+                                <input id="eqValue" type="number" step="0.01" min="0" placeholder="Value" class="form-input" />
+                                <button type="button" id="addEquityBtn" class="btn-secondary rounded-lg px-3 py-2">Add Equity</button>
+                            </div>
+
+                            <!-- Equities Table -->
+                            <div class="overflow-x-auto">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Symbol</th>
+                                            <th>Value</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="equitiesBody">
+                                        {% for e in portfolio.assets.equities_list %}
+                                        <tr data-eq-id="{{ e.id }}">
+                                            <td class="text-gray-200">{{ e.name }}</td>
+                                            <td class="text-gray-300">{{ e.symbol }}</td>
+                                            <td>{{ e.value | currency }}</td>
+                                            <td>
+                                                <button type="button" class="text-red-400 hover:text-red-300" onclick="deleteEquity('{{ e.id }}')">Delete</button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Liabilities Section -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-medium text-red-400">{{ t('liabilities') }}</h3>
+                    
+                    <div>
+                        <label for="mortgage" class="block text-sm font-medium text-gray-300 mb-2">
+                            {{ t('mortgage') }}
+                        </label>
+                        <input type="number" id="mortgage" name="mortgage" 
+                               value="{{ portfolio.mortgage or 0 }}" step="0.01" min="0"
+                               class="form-input" placeholder="0.00">
+                    </div>
+                    
+                    <div>
+                        <label for="debt" class="block text-sm font-medium text-gray-300 mb-2">
+                            {{ t('debt') }}
+                        </label>
+                        <input type="number" id="debt" name="debt" 
+                               value="{{ portfolio.debt or 0 }}" step="0.01" min="0"
+                               class="form-input" placeholder="0.00">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-end">
+                <button type="submit" 
+                        class="btn-primary px-6 py-2 rounded-lg flex items-center space-x-2">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>{{ t('save') }}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Portfolio Summary -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Net Worth Summary -->
+        <div class="card rounded-lg p-6">
+            <h3 class="text-lg font-semibold text-white mb-4">{{ t('net_worth_calculation') }}</h3>
+            
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-300">{{ t('total_assets') }}</span>
+                    <span class="text-emerald-400 font-semibold" id="totalAssets">
+                        {{ p_total_assets | currency }}
+                    </span>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-300">{{ t('total_liabilities') }}</span>
+                    <span class="text-red-400 font-semibold" id="totalLiabilities">
+                        {{ p_total_liabilities | currency }}
+                    </span>
+                </div>
+                
+                <hr class="border-gray-600">
+                
+                <div class="flex justify-between items-center">
+                    <span class="text-white font-semibold">{{ t('net_worth') }}</span>
+                    <span class="text-2xl font-bold {{ 'text-emerald-400' if p_net_worth >= 0 else 'text-red-400' }}" id="netWorth">
+                        {{ p_net_worth | currency }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assets Breakdown Chart -->
+        <div class="card rounded-lg p-6">
+            <h3 class="text-lg font-semibold text-white mb-4">{{ t('net_worth_breakdown') }}</h3>
+            
+            <div class="relative">
+                <canvas id="assetsChart" width="300" height="300"></canvas>
+            </div>
+            
+            <div class="flex justify-center space-x-6 mt-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 bg-emerald-500 rounded-full"></div>
+                    <span class="text-sm text-gray-300">{{ t('savings') }}</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                    <span class="text-sm text-gray-300">{{ t('equities') }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Portfolio form handling
+        const form = document.getElementById('portfolioForm');
+        const savingsInput = document.getElementById('savings');
+        const equitiesTotalEl = document.getElementById('totalAssets'); // will be updated via calculations
+        const mortgageInput = document.getElementById('mortgage');
+        const debtInput = document.getElementById('debt');
+        const eqName = document.getElementById('eqName');
+        const eqSymbol = document.getElementById('eqSymbol');
+        const eqValue = document.getElementById('eqValue');
+        const addEquityBtn = document.getElementById('addEquityBtn');
+        
+        // Update calculations on input change
+        function updateCalculations() {
+            const savings = parseFloat(savingsInput.value) || 0;
+            const equities = getEquitiesTotalFromTable();
+            const mortgage = parseFloat(mortgageInput.value) || 0;
+            const debt = parseFloat(debtInput.value) || 0;
+            
+            const totalAssets = savings + equities;
+            const totalLiabilities = mortgage + debt;
+            const netWorth = totalAssets - totalLiabilities;
+            
+            document.getElementById('totalAssets').textContent = formatCurrency(totalAssets);
+            document.getElementById('totalLiabilities').textContent = formatCurrency(totalLiabilities);
+            document.getElementById('netWorth').textContent = formatCurrency(netWorth);
+            
+            // Update chart
+            updateAssetsChart(savings, equities);
+        }
+        
+        // Add event listeners
+        [savingsInput, mortgageInput, debtInput].forEach(input => {
+            input.addEventListener('input', updateCalculations);
+        });
+        
+        // Form submission
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                savings: parseFloat(savingsInput.value) || 0,
+                mortgage: parseFloat(mortgageInput.value) || 0,
+                debt: parseFloat(debtInput.value) || 0
+            };
+            
+            try {
+                const response = await fetch('/portfolio/update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Show success message
+                    showNotification('Portfolio updated successfully!', 'success');
+                } else {
+                    showNotification('Error updating portfolio: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showNotification('Error updating portfolio: ' + error.message, 'error');
+            }
+        });
+        
+        // Equities helpers
+        function getEquitiesTotalFromTable() {
+            const rows = document.querySelectorAll('#equitiesBody tr');
+            let total = 0;
+            rows.forEach(r => {
+                const valCell = r.querySelector('td:nth-child(3)');
+                if (valCell) {
+                    const text = valCell.textContent.replace(/[$,]/g, '').trim();
+                    const v = parseFloat(text);
+                    if (!isNaN(v)) total += v;
+                }
+            });
+            return total;
+        }
+
+        async function addEquity() {
+            const name = eqName.value.trim();
+            const symbol = eqSymbol.value.trim();
+            const value = parseFloat(eqValue.value) || 0;
+            if (!name || !symbol || value < 0) {
+                showNotification('Please provide valid equity details', 'error');
+                return;
+            }
+            try {
+                const res = await fetch('/portfolio/equities', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, symbol, value })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    // append row
+                    const e = result.equity;
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-eq-id', e.id);
+                    tr.innerHTML = `
+                        <td class="text-gray-200">${e.name}</td>
+                        <td class="text-gray-300">${e.symbol}</td>
+                        <td>${formatCurrency(e.value)}</td>
+                        <td><button type="button" class="text-red-400 hover:text-red-300" onclick="deleteEquity('${e.id}')">Delete</button></td>
+                    `;
+                    document.getElementById('equitiesBody').appendChild(tr);
+                    eqName.value = '';
+                    eqSymbol.value = '';
+                    eqValue.value = '';
+                    // update totals
+                    updateCalculations();
+                } else {
+                    showNotification(result.error || 'Failed to add equity', 'error');
+                }
+            } catch (err) {
+                showNotification(err.message, 'error');
+            }
+        }
+
+        window.deleteEquity = async function(equityId) {
+            try {
+                const res = await fetch(`/portfolio/equities/${equityId}`, { method: 'DELETE' });
+                const result = await res.json();
+                if (result.success) {
+                    const row = document.querySelector(`tr[data-eq-id="${equityId}"]`);
+                    if (row) row.remove();
+                    updateCalculations();
+                } else {
+                    showNotification(result.error || 'Failed to delete equity', 'error');
+                }
+            } catch (err) {
+                showNotification(err.message, 'error');
+            }
+        }
+
+        addEquityBtn.addEventListener('click', addEquity);
+
+        // Initialize chart
+        function updateAssetsChart(savings, equities) {
+            const ctx = document.getElementById('assetsChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (window.assetsChart) {
+                window.assetsChart.destroy();
+            }
+            
+            const total = savings + equities;
+            
+            if (total === 0) {
+                // Show empty state
+                ctx.clearRect(0, 0, 300, 300);
+                ctx.fillStyle = '#374151';
+                ctx.beginPath();
+                ctx.arc(150, 150, 100, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                ctx.fillStyle = '#9CA3AF';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('No Assets', 150, 150);
+                return;
+            }
+            
+            window.assetsChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['{{ t("savings") }}', '{{ t("equities") }}'],
+                    datasets: [{
+                        data: [savings, equities],
+                        backgroundColor: ['#10B981', '#3B82F6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+        
+        // Initialize chart with current values
+        updateCalculations();
+    });
+    
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type} fixed top-4 right-4 z-50 max-w-sm`;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 5000);
+    }
+</script>
+{% endblock %}
